@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light;
+  --page: #fff;
+  --panel: #f8f9fa;
+  --ink: #1a1a1a;
+  --secondary: #57606a;
+  --accent: #1d4ed8;
+  --border: #d9dfe5;
+
+  --viz-black: #000;
+  --viz-orange: #e69f00;
+  --viz-sky-blue: #56b4e9;
+  --viz-bluish-green: #009e73;
+  --viz-yellow: #f0e442;
+  --viz-blue: #0072b2;
+  --viz-vermillion: #d55e00;
+  --viz-reddish-purple: #cc79a7;
+
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --prose-width: 680px;
+  --figure-width: 1000px;
+  --gutter: clamp(1rem, 4vw, 2rem);
+}

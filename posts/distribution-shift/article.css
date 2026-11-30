@@ -1,0 +1,67 @@
+.essay { row-gap: 2.25rem; }
+
+.essay header .metadata { margin-bottom: 0; }
+
+.part-nav {
+  padding-block: 0.625rem;
+  border-block: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.part-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.essay-part {
+  display: grid;
+  grid-template-columns: subgrid;
+  gap: 0.75rem normal;
+  scroll-margin-block-start: 1rem;
+}
+
+.essay-part > div { grid-column: prose; }
+.essay-part p { margin-bottom: 0; }
+.essay-part > figure { grid-column: wide; }
+
+.essay-figure {
+  margin: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--panel);
+}
+
+.demo canvas {
+  display: block;
+  width: 100%;
+  height: clamp(12rem, 35vw, 19rem);
+  margin-block: 0.75rem;
+}
+
+.demo-controls {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+}
+
+.demo-controls input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 1.75rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.essay-figure figcaption { color: var(--secondary); }
+
+.figure-slot {
+  display: grid;
+  align-content: end;
+  min-height: 8rem;
+  border-style: dashed;
+}

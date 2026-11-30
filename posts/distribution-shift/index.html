@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When the Future Stops Resembling the Past: Distribution Shift &amp; Concept Drift Over Time</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono&amp;display=swap">
+  <link rel="stylesheet" href="../../assets/css/tokens.css">
+  <link rel="stylesheet" href="../../assets/css/site.css">
+  <link rel="stylesheet" href="article.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main>
+    <article class="layout essay" aria-labelledby="article-title">
+      <header>
+        <h1 id="article-title">When the Future Stops Resembling the Past: Distribution Shift &amp; Concept Drift Over Time</h1>
+        <p class="metadata">Jaehyeon Lee · Course article draft</p>
+      </header>
+      <nav class="part-nav" aria-label="Article parts" data-word-count-ignore>
+        <ul>
+          <li><a href="#part-1">1. The i.i.d. assumption</a></li>
+          <li><a href="#part-2">2. Silent failure</a></li>
+          <li><a href="#part-3">3. Modeling and mitigation</a></li>
+        </ul>
+      </nav>
+      <section id="part-1" class="wide essay-part" aria-labelledby="assumption-title">
+        <div>
+          <h2 id="assumption-title">Part 1: The Hidden i.i.d. Assumption</h2>
+          <p>Introduce the time-varying joint distribution
+            <span data-tex="P_t(X,Y) = P_t(X)P_t(Y\mid X)">Pₜ(X,Y) = Pₜ(X)Pₜ(Y | X)</span>.
+            Use the factorization to distinguish covariate shift from concept drift.</p>
+        </div>
+        <figure class="essay-figure demo">
+          <div class="demo-controls" data-word-count-ignore>
+            <label for="mean">Mean (μ)</label>
+            <output id="mean-value" for="mean" aria-label="Current mean" aria-live="off">0.00</output>
+            <input id="mean" type="range" min="-2" max="2" step="0.05" value="0"
+                   aria-describedby="density-caption">
+          </div>
+          <canvas id="density-plot" role="img" aria-label="Plot of the Gaussian density">
+            The density peaks at the selected mean and falls symmetrically on either side.
+          </canvas>
+          <figcaption id="density-caption">
+            <strong>Figure 1.</strong> Temporary Gaussian demo. The slider moves the mean while the variance stays fixed.
+          </figcaption>
+        </figure>
+      </section>
+      <section id="part-2" class="wide essay-part" aria-labelledby="failure-title">
+        <div>
+          <h2 id="failure-title">Part 2: Why Static Deep Learning Breaks Silently</h2>
+          <p>Compare gradual drift with abrupt regime switches. Show how a static model's out-of-time risk can diverge from its validation estimate under both patterns.</p>
+        </div>
+        <figure class="essay-figure figure-slot">
+          <figcaption><strong>Figure 2.</strong> Planned simulator for drift, regime switches, and out-of-time risk.</figcaption>
+        </figure>
+      </section>
+      <section id="part-3" class="wide essay-part" aria-labelledby="mitigation-title">
+        <div>
+          <h2 id="mitigation-title">Part 3: Mathematical Modeling &amp; Mitigation</h2>
+          <p>Compare normalization with online updates and time-weighted training. Identify when normalization fails to address a changing conditional and when adaptation becomes unreliable with scarce recent labels.</p>
+        </div>
+        <figure class="essay-figure figure-slot">
+          <figcaption><strong>Figure 3.</strong> Planned comparison of mitigation methods across shift scenarios.</figcaption>
+        </figure>
+      </section>
+      <section id="references" aria-labelledby="references-title">
+        <h2 id="references-title">References</h2>
+        <ol>
+          <li>Add a reference on covariate shift and concept drift.</li>
+          <li>Add a reference on adaptation under non-stationarity.</li>
+        </ol>
+      </section>
+    </article>
+  </main>
+</body>
+</html>
