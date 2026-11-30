@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono&amp;display=swap">
+  <link rel="icon" type="image/svg+xml" href="../../assets/img/favicon.svg">
   <link rel="stylesheet" href="../../assets/css/tokens.css">
   <link rel="stylesheet" href="../../assets/css/site.css">
   <link rel="stylesheet" href="article.css">
@@ -15,57 +16,199 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <main>
+  <header id="top" class="site-header article-site-header layout">
+    <nav class="wide" aria-label="Site">
+      <a class="site-name" href="../../index.html" data-site-link>Jaehyeon Lee</a>
+      <div class="site-links">
+        <a href="../../index.html" data-site-link>Home</a><span aria-hidden="true">·</span>
+        <a href="../../cv.html" data-site-link>CV</a><span aria-hidden="true">·</span>
+        <a href="../../blog/index.html" data-site-link>Writing</a>
+      </div>
+    </nav>
+  </header>
+  <main class="article-main">
     <article class="layout essay" aria-labelledby="article-title">
-      <header>
-        <h1 id="article-title">When the Future Stops Resembling the Past: Distribution Shift &amp; Concept Drift Over Time</h1>
-        <p class="metadata">Jaehyeon Lee · Course article draft</p>
+      <header class="wide article-hero">
+        <h1 id="article-title">When the Future Stops Resembling the Past</h1>
+        <p class="article-subtitle">Distribution Shift and Concept Drift in Deep Learning Over Time</p>
+        <p class="metadata">Jaehyeon Lee · <time datetime="2026-12">December 2026</time> · Interactive Essay</p>
       </header>
-      <nav class="part-nav" aria-label="Article parts" data-word-count-ignore>
+      <nav class="wide part-nav" aria-label="Article parts" data-word-count-ignore>
         <ul>
-          <li><a href="#part-1">1. The i.i.d. assumption</a></li>
-          <li><a href="#part-2">2. Silent failure</a></li>
-          <li><a href="#part-3">3. Modeling and mitigation</a></li>
+          <li><a href="#part-1" aria-current="location">Part 1: i.i.d. Assumption</a></li>
+          <li><a href="#part-2">Part 2: Silent Failure</a></li>
+          <li><a href="#part-3">Part 3: Modeling &amp; Mitigation</a></li>
         </ul>
+      </nav>
+      <nav class="part-sidebar" aria-label="Article sidebar" data-word-count-ignore>
+        <ul>
+          <li><a href="#part-1" aria-current="location">Part 1: i.i.d. Assumption</a></li>
+          <li><a href="#part-2">Part 2: Silent Failure</a></li>
+          <li><a href="#part-3">Part 3: Modeling &amp; Mitigation</a></li>
+        </ul>
+        <progress class="reading-progress" aria-label="Reading progress" value="0" max="1"></progress>
+        <a href="#top" class="back-to-top">↑ Top</a>
       </nav>
       <section id="part-1" class="wide essay-part" aria-labelledby="assumption-title">
         <div>
           <h2 id="assumption-title">Part 1: The Hidden i.i.d. Assumption</h2>
-          <p>Introduce the time-varying joint distribution
-            <span data-tex="P_t(X,Y) = P_t(X)P_t(Y\mid X)">Pₜ(X,Y) = Pₜ(X)Pₜ(Y | X)</span>.
-            Use the factorization to distinguish covariate shift from concept drift.</p>
-        </div>
-        <figure class="essay-figure demo">
-          <div class="demo-controls" data-word-count-ignore>
-            <label for="mean">Mean (μ)</label>
-            <output id="mean-value" for="mean" aria-label="Current mean" aria-live="off">0.00</output>
-            <input id="mean" type="range" min="-2" max="2" step="0.05" value="0"
-                   aria-describedby="density-caption">
+          <p>Introduce the time-varying joint distribution.</p>
+          <div class="math-block">
+            <span class="math-expression" data-tex="P_t(X,Y) = P_t(X)P_t(Y\mid X)">Pₜ(X,Y) = Pₜ(X)Pₜ(Y | X)</span>
+            <span class="equation-number numeric">(1)</span>
           </div>
-          <canvas id="density-plot" role="img" aria-label="Plot of the Gaussian density">
-            The density peaks at the selected mean and falls symmetrically on either side.
-          </canvas>
-          <figcaption id="density-caption">
-            <strong>Figure 1.</strong> Temporary Gaussian demo. The slider moves the mean while the variance stays fixed.
-          </figcaption>
+          <aside class="callout">Use the factorization to distinguish covariate shift from concept drift.</aside>
+        </div>
+        <figure class="interactive-figure" id="anatomy">
+          <div class="figure-header">
+            <strong>Figure 1 · Anatomy of Shift</strong>
+            <div class="preset-group" role="group" aria-label="Scenario presets" data-word-count-ignore>
+              <button type="button" data-preset="covariate" aria-pressed="true">Covariate Shift</button>
+              <button type="button" data-preset="concept" aria-pressed="false">Concept Drift</button>
+              <button type="button" data-preset="both" aria-pressed="false">Both</button>
+            </div>
+          </div>
+          <div class="figure-body" data-word-count-ignore>
+            <div class="plot-column">
+              <div class="plot-stage">
+                <canvas role="img" aria-label="Compare the current sample and label boundary with their baselines at t = 0.">Compare the current sample and label boundary with their baselines at t = 0.</canvas>
+              </div>
+              <ul class="plot-legend" aria-label="Plot legend">
+                <li class="key key-blue dot">Class 0</li>
+                <li class="key key-vermillion dot">Class 1</li>
+                <li class="key key-gray dashed">Baseline</li>
+                <li class="key key-green">Current density</li>
+                <li class="key key-ink">True boundary</li>
+              </ul>
+            </div>
+            <div class="figure-panel">
+              <div class="range-control">
+                <label for="shift-time">Time (t)</label>
+                <output class="numeric" id="shift-time-value" for="shift-time">0.65</output>
+                <div class="play-row"><input id="shift-time" type="range" min="0" max="1" step="0.01" value="0.65"><button type="button" data-play aria-controls="shift-time">Play</button></div>
+              </div>
+              <div class="range-control">
+                <label for="shift-strength">Shift strength</label>
+                <output class="numeric" id="shift-strength-value" for="shift-strength">1</output>
+                <input id="shift-strength" type="range" min="0" max="1" step="0.01" value="1">
+              </div>
+              <dl class="metric-grid">
+                <div><dt>Mean Shift</dt><dd id="mean-shift" class="numeric">—</dd></div>
+                <div><dt>Boundary Rotation</dt><dd id="rotation" class="numeric">—</dd></div>
+                <div><dt>Conditional Label Flip</dt><dd id="label-flip" class="numeric">—</dd></div>
+              </dl>
+            </div>
+          </div>
+          <figcaption>Compare the current sample and label boundary with their baselines at t = 0.</figcaption>
         </figure>
       </section>
       <section id="part-2" class="wide essay-part" aria-labelledby="failure-title">
         <div>
           <h2 id="failure-title">Part 2: Why Static Deep Learning Breaks Silently</h2>
-          <p>Compare gradual drift with abrupt regime switches. Show how a static model's out-of-time risk can diverge from its validation estimate under both patterns.</p>
+          <p>Introduce the validation gap under temporal drift.</p>
         </div>
-        <figure class="essay-figure figure-slot">
-          <figcaption><strong>Figure 2.</strong> Planned simulator for drift, regime switches, and out-of-time risk.</figcaption>
+        <figure class="interactive-figure" id="temporal">
+          <div class="figure-header">
+            <strong>Figure 2 · Silent Failure &amp; Validation Illusion</strong>
+            <div class="preset-group" role="group" aria-label="Scenario presets" data-word-count-ignore>
+              <button type="button" data-preset="gradual" aria-pressed="true">Gradual</button>
+              <button type="button" data-preset="abrupt" aria-pressed="false">Abrupt</button>
+              <button type="button" data-preset="recurring" aria-pressed="false">Recurring</button>
+            </div>
+          </div>
+          <div class="figure-body" data-word-count-ignore>
+            <div class="plot-column">
+              <div class="plot-stage plot-stage-double">
+                <canvas role="img" aria-label="Inspect the fitted MLP and its held-out error over time.">Inspect the fitted MLP and its held-out error over time.</canvas>
+              </div>
+              <ul class="plot-legend" aria-label="Plot legend">
+                <li class="key key-blue dot">Class 0</li>
+                <li class="key key-vermillion dot">Class 1</li>
+                <li class="key key-ink">MLP boundary</li>
+                <li class="key key-gray dashed">True boundary / validation error</li>
+                <li class="key key-ink ring">Misclassified</li>
+                <li class="key key-green">Test error / active slice</li>
+              </ul>
+            </div>
+            <div class="figure-panel">
+              <fieldset>
+                <legend>Data split</legend>
+                <label><input type="radio" name="split" value="chronological" checked> Chronological Split</label>
+                <label><input type="radio" name="split" value="random"> Random 50/50 Split</label>
+              </fieldset>
+              <div class="range-control">
+                <label for="time-slice">Time slice</label>
+                <output class="numeric" id="time-slice-value" for="time-slice">7</output>
+                <div class="play-row"><input id="time-slice" type="range" min="1" max="12" step="1" value="7"><button type="button" data-play aria-controls="time-slice">Play</button></div>
+              </div>
+              <div class="range-control" hidden>
+                <label for="switch-step">Switch step</label>
+                <output class="numeric" id="switch-step-value" for="switch-step">7</output>
+                <input id="switch-step" type="range" min="2" max="12" step="1" value="7">
+              </div>
+              <dl class="metric-grid">
+                <div><dt>Validation Error</dt><dd id="validation-error" class="numeric">—</dd></div>
+                <div><dt>Future / Test Error</dt><dd id="test-error" class="numeric">—</dd></div>
+                <div><dt>Current Slice Error</dt><dd id="slice-error" class="numeric">—</dd></div>
+              </dl>
+              <p id="split-note" class="control-note"></p>
+            </div>
+          </div>
+          <figcaption>Inspect the fitted MLP and its held-out error over time.</figcaption>
         </figure>
       </section>
       <section id="part-3" class="wide essay-part" aria-labelledby="mitigation-title">
         <div>
           <h2 id="mitigation-title">Part 3: Mathematical Modeling &amp; Mitigation</h2>
-          <p>Compare normalization with online updates and time-weighted training. Identify when normalization fails to address a changing conditional and when adaptation becomes unreliable with scarce recent labels.</p>
+          <p>Introduce importance weighting and forgetting.</p>
         </div>
-        <figure class="essay-figure figure-slot">
-          <figcaption><strong>Figure 3.</strong> Planned comparison of mitigation methods across shift scenarios.</figcaption>
+        <figure class="interactive-figure" id="mitigation">
+          <div class="figure-header">
+            <strong>Figure 3 · Matching the Tool to the Shift</strong>
+            <div class="preset-group" role="group" aria-label="Scenario presets" data-word-count-ignore>
+              <button type="button" data-preset="covariate" aria-pressed="true">Curved Covariate Shift</button>
+              <button type="button" data-preset="concept" aria-pressed="false">Concept Flip</button>
+              <button type="button" data-preset="severe" aria-pressed="false">Severe Shift / Low Overlap</button>
+            </div>
+          </div>
+          <div class="figure-body" data-word-count-ignore>
+            <div class="plot-column">
+              <div class="plot-stage plot-stage-double">
+                <canvas role="img" aria-label="Compare target errors and the Brier decomposition across forgetting factors.">Compare target errors and the Brier decomposition across forgetting factors.</canvas>
+              </div>
+              <ul class="plot-legend" aria-label="Plot legend">
+                <li class="key key-blue dot">Class 0</li>
+                <li class="key key-vermillion dot">Class 1</li>
+                <li class="key key-gray ring">Historical points</li>
+                <li class="key key-gray dot">Target points</li>
+                <li class="key key-blue">Brier bias²</li>
+                <li class="key key-purple">Variance</li>
+                <li class="key key-ink">Total Brier error</li>
+                <li class="key key-green dashed">Selected λ</li>
+              </ul>
+            </div>
+            <div class="figure-panel">
+              <fieldset>
+                <legend>Model visibility</legend>
+                <label class="key key-ink"><input type="checkbox" value="static" checked> Static ERM</label>
+                <label class="key key-purple"><input type="checkbox" value="importanceWeighted" checked> Importance-Weighted</label>
+                <label class="key key-green"><input type="checkbox" value="timeWeighted" checked> Time-Weighted</label>
+              </fieldset>
+              <div class="range-control">
+                <label for="lambda">Forgetting factor (λ)</label>
+                <output class="numeric" id="lambda-value" for="lambda">0.75</output>
+                <input id="lambda" type="range" min="0.55" max="1" step="0.01" value="0.75">
+              </div>
+              <dl class="metric-grid">
+                <div><dt>Static Target Error</dt><dd id="static-error" class="numeric">—</dd></div>
+                <div><dt>Importance-Weighted Target Error</dt><dd id="importance-error" class="numeric">—</dd></div>
+                <div><dt>Time-Weighted Target Error</dt><dd id="time-error" class="numeric">—</dd></div>
+                <div><dt>Importance ESS</dt><dd id="importance-ess" class="numeric">—</dd></div>
+                <div><dt>Effective Window (Nₑff)</dt><dd id="effective-window" class="numeric">—</dd></div>
+              </dl>
+            </div>
+          </div>
+          <figcaption>Compare target errors and the Brier decomposition across forgetting factors.</figcaption>
         </figure>
       </section>
       <section id="references" aria-labelledby="references-title">
