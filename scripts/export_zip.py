@@ -12,6 +12,11 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 ARTICLE = PurePosixPath("posts/distribution-shift")
 ENTRY = ARTICLE / "index.html"
+SITE_LINKS = {
+    "../../index.html": PurePosixPath("index.html"),
+    "../../cv.html": PurePosixPath("cv.html"),
+    "../../blog/index.html": PurePosixPath("blog/index.html"),
+}
 PRIVATE = ROOT / "submission_private"
 DESTINATION = PRIVATE / "export_source"
 ARCHIVE = PRIVATE / "export_source.zip"
@@ -47,7 +52,8 @@ class HtmlLinks(HTMLParser):
             raise ValueError("Use a stylesheet or individual src URLs for article assets.")
         for name in ("href", "src", "poster", "data"):
             if name in attrs and (name != "data" or tag == "object"):
-                self.urls.append(attrs[name])
+                site_link = tag == "a" and name == "href" and "data-site-link" in attrs
+                self.urls.append((attrs[name], site_link))
 
     handle_startendtag = handle_starttag
 
@@ -60,8 +66,8 @@ def references(path, source):
         return parser.urls
     if path.suffix == ".css":
         source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
-        return [match[1] or match[3] for match in CSS_URL.findall(source)]
-    return [match[1] for match in JS_IMPORT.findall(source)]
+        return [(match[1] or match[3], False) for match in CSS_URL.findall(source)]
+    return [(match[1], False) for match in JS_IMPORT.findall(source)]
 
 
 def exact_file(root, relative):
@@ -107,7 +113,11 @@ def dependencies(root, entries):
         source = exact_file(root, relative)
         found.add(relative)
         if relative.suffix in {".html", ".css", ".js"}:
-            for url in references(relative, source.read_text(encoding="utf-8")):
+            for url, site_link in references(relative, source.read_text(encoding="utf-8")):
+                if site_link and relative == ENTRY and url in SITE_LINKS:
+                    if root == ROOT:
+                        exact_file(root, SITE_LINKS[url])
+                    continue
                 target = resolve_reference(relative, url)
                 if target is not None:
                     pending.append(target)

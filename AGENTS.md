@@ -35,9 +35,8 @@
   Add `--zip` to also write the ZIP.
 - Run `git check-ignore submission_private/test.txt`. Confirm that
   `git ls-files -- submission_private/` returns no tracked files.
-- In the repository and again in the export directory, run
-  `python -m http.server 8000` and open `/posts/distribution-shift/` over
-  HTTP. Check the slider with pointer and keyboard, resize the figure,
-  and check Canvas drawing at DPR 1 and 2. Check KaTeX online and the
-  formula and font fallbacks offline. Check the main site's links once the
-  CV PDF is supplied.
+- Use the Python scripts above and static checks for automated verification.
+  Check case-exact local paths and confirm required assets appear in the
+  export. Do not launch a browser, including a headless browser.
+- The user verifies visual rendering and interaction manually in their
+  browser, including article navigation, figures, and offline fallbacks.
