@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="title desc"
+     stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">Distribution shift over time</title>
+  <desc id="desc">Overlapping density contours drift up and to the right as a decision boundary rotates through a sparse cluster of observations.</desc>
+  <defs>
+    <linearGradient id="backdrop" x2="1" y2="1">
+      <stop stop-color="#f9f8f4"/>
+      <stop offset=".55" stop-color="#f2f6fa"/>
+      <stop offset="1" stop-color="#eaf3f4"/>
+    </linearGradient>
+    <pattern id="matrix" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="13" cy="13" r="1" fill="#536b85" opacity=".14"/>
+    </pattern>
+    <linearGradient id="density" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#0072B2" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#009E73" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="boundary-fade" gradientUnits="userSpaceOnUse" x1="54" y1="395" x2="748" y2="75">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".29" stop-color="#fff"/>
+      <stop offset=".72" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="boundary-edges" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="450" style="mask-type:alpha">
+      <rect width="800" height="450" fill="url(#boundary-fade)"/>
+    </mask>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#backdrop)"/>
+  <rect width="800" height="450" fill="url(#matrix)"/>
+
+  <g fill="none">
+    <path d="M98 337 C83 307 132 273 197 264 C264 254 313 274 312 304 C311 335 255 361 201 367 C155 372 113 363 98 337Z"
+          fill="#7389a3" fill-opacity=".035" stroke="#7389a3" stroke-opacity=".24" stroke-width="2"/>
+    <path d="M171 308 C156 276 206 239 276 226 C342 214 398 231 400 263 C403 297 346 328 283 338 C235 346 185 337 171 308Z"
+          fill="#7389a3" fill-opacity=".035" stroke="#7389a3" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M252 279 C236 244 288 203 362 185 C428 169 489 183 494 217 C499 251 443 289 376 304 C323 316 266 310 252 279Z"
+          fill="#0072B2" fill-opacity=".032" stroke="#0072B2" stroke-opacity=".38" stroke-width="2"/>
+    <path d="M334 251 C318 215 371 169 447 149 C517 131 579 143 585 179 C591 216 535 257 463 276 C406 291 348 282 334 251Z"
+          fill="#D55E00" fill-opacity=".028" stroke="#D55E00" stroke-opacity=".49" stroke-width="2.3"/>
+    <path d="M425 222 C407 184 461 134 539 111 C610 91 676 103 684 139 C693 179 636 224 562 244 C503 260 440 254 425 222Z"
+          fill="url(#density)" stroke="#0072B2" stroke-opacity=".84" stroke-width="3"/>
+  </g>
+
+  <g fill="none" mask="url(#boundary-edges)">
+    <path d="M22 345 C192 376 402 284 549 176 C659 96 742 102 800 110"
+          stroke="#627990" stroke-opacity=".32" stroke-width="2"/>
+    <path d="M73 424 C242 402 410 302 549 176 C644 90 717 64 796 69"
+          stroke="#0072B2" stroke-opacity=".29" stroke-width="2.4"/>
+    <path d="M156 449 C322 398 426 302 549 176 C631 92 680 51 776 38"
+          stroke="#009E73" stroke-opacity=".91" stroke-width="4"/>
+  </g>
+
+  <g stroke="#fff" stroke-opacity=".86" stroke-width="2.2">
+    <g fill="#0072B2">
+      <circle cx="468" cy="197" r="4.5"/>
+      <circle cx="495" cy="171" r="5.3"/>
+      <circle cx="522" cy="181" r="4.5"/>
+      <circle cx="521" cy="147" r="4"/>
+      <circle cx="551" cy="151" r="5.6"/>
+      <circle cx="577" cy="133" r="4.2"/>
+    </g>
+    <g fill="#D55E00">
+      <circle cx="531" cy="219" r="4.2"/>
+      <circle cx="560" cy="205" r="5.6"/>
+      <circle cx="582" cy="181" r="4.4"/>
+      <circle cx="603" cy="196" r="4"/>
+      <circle cx="615" cy="162" r="5.2"/>
+      <circle cx="641" cy="153" r="4.4"/>
+    </g>
+  </g>
+</svg>

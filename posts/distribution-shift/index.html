@@ -3,51 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="../../assets/js/theme.js?v=floating-dock"></script>
   <title>When the Future Stops Resembling the Past: Distribution Shift &amp; Concept Drift Over Time</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono&amp;display=swap">
   <link rel="icon" type="image/svg+xml" href="../../assets/img/favicon.svg">
-  <link rel="stylesheet" href="../../assets/css/tokens.css">
-  <link rel="stylesheet" href="../../assets/css/site.css">
-  <link rel="stylesheet" href="article.css">
+  <link rel="stylesheet" href="../../assets/css/tokens.css?v=floating-dock">
+  <link rel="stylesheet" href="../../assets/css/site.css?v=post-navigation">
+  <link rel="stylesheet" href="article.css?v=post-navigation">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js"></script>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=post-navigation"></script>
+  <script type="module" src="../../assets/js/post-navigation.js"></script>
 </head>
 <body>
   <header id="top" class="site-header article-site-header layout">
     <nav class="wide" aria-label="Site">
-      <a class="site-name" href="../../index.html" data-site-link>Jaehyeon Lee</a>
-      <div class="site-links">
-        <a href="../../index.html" data-site-link>Home</a><span aria-hidden="true">·</span>
-        <a href="../../cv.html" data-site-link>CV</a><span aria-hidden="true">·</span>
-        <a href="../../blog/index.html" data-site-link>Writing</a>
-      </div>
+      <a href="../../index.html">Home</a>
+      <a href="../../cv.html">CV</a>
+      <a href="../../blog/index.html" aria-current="true">Writing</a>
+      <a href="../../notes/index.html">Notes</a>
+      <a href="../../music/index.html">Music</a>
     </nav>
   </header>
   <main class="article-main">
-    <article class="layout essay" aria-labelledby="article-title">
+    <article class="layout essay" data-post-section="writing" aria-labelledby="article-title">
       <header class="wide article-hero">
         <h1 id="article-title">When the Future Stops Resembling the Past</h1>
         <p class="article-subtitle">Distribution Shift and Concept Drift in Deep Learning Over Time</p>
-        <p class="metadata">Jaehyeon Lee · <time datetime="2026-12">December 2026</time> · Interactive Essay</p>
+        <p class="metadata">Jaehyeon Lee &middot; <time datetime="2026-12">December 2026</time> &middot; Interactive Essay</p>
       </header>
       <nav class="wide part-nav" aria-label="Article parts" data-word-count-ignore>
         <ul>
           <li><a href="#part-1" aria-current="location">Part 1: i.i.d. Assumption</a></li>
           <li><a href="#part-2">Part 2: Silent Failure</a></li>
-          <li><a href="#part-3">Part 3: Modeling &amp; Mitigation</a></li>
+          <li><a href="#part-3">Part 3: Adapting to a Moving Target</a></li>
         </ul>
       </nav>
-      <nav class="part-sidebar" aria-label="Article sidebar" data-word-count-ignore>
+      <nav class="wide part-sidebar" aria-label="Article sidebar" data-word-count-ignore>
         <ul>
           <li><a href="#part-1" aria-current="location">Part 1: i.i.d. Assumption</a></li>
           <li><a href="#part-2">Part 2: Silent Failure</a></li>
-          <li><a href="#part-3">Part 3: Modeling &amp; Mitigation</a></li>
+          <li><a href="#part-3">Part 3: Adapting to a Moving Target</a></li>
         </ul>
+        <section class="sidebar-posts" aria-labelledby="sidebar-posts-title">
+          <h2 id="sidebar-posts-title">More in Writing</h2>
+          <ul data-post-list></ul>
+        </section>
         <progress class="reading-progress" aria-label="Reading progress" value="0" max="1"></progress>
-        <a href="#top" class="back-to-top">↑ Top</a>
+        <a href="#top" class="back-to-top">&uarr; Top</a>
       </nav>
       <section id="part-1" class="wide essay-part" aria-labelledby="assumption-title">
         <div>
@@ -55,20 +60,21 @@
           <p>Standard supervised learning rests on a quiet assumption: the samples we train on and the samples we see after deployment come from the same probability distribution. That i.i.d. premise works well on fixed benchmarks, where shuffling a dataset into training and test splits makes both sets statistically interchangeable. Once a model runs over time, such as pricing risk, forecasting demand, or reading sensor streams, that symmetry breaks. The world changes, and the data distribution moves with it.</p>
           <p>Indexing the joint distribution by time <span data-tex="t">t</span> makes the failure modes easier to separate:</p>
           <div class="math-block">
-            <span class="math-expression" data-tex="P_t(X, Y) = P_t(X) P_t(Y \mid X)">Pₜ(X, Y) = Pₜ(X) Pₜ(Y | X)</span>
+            <span class="math-expression" data-tex="P_t(X, Y) = P_t(X) P_t(Y \mid X)">P&#8348;(X, Y) = P&#8348;(X) P&#8348;(Y | X)</span>
             <span class="equation-number numeric">(1)</span>
           </div>
-          <p>This factorization splits temporal change into two distinct mechanisms. Under <strong>covariate shift</strong>, the input distribution <span data-tex="P_t(X)">Pₜ(X)</span> moves or stretches across feature space, while the true labeling rule <span data-tex="P(Y \mid X)">P(Y | X)</span> stays fixed. Under <strong>concept drift</strong>, the inputs may stay in the same region as before, yet the conditional rule <span data-tex="P_t(Y \mid X)">Pₜ(Y | X)</span> itself rotates or flips. Real streams often mix both, and lumping them together as generic "drift" hides why a model actually fails.</p>
-          <aside class="callout">Where inputs appear (<span data-tex="P_t(X)">Pₜ(X)</span>) and what they mean (<span data-tex="P_t(Y \mid X)">Pₜ(Y | X)</span>) are separate axes of change. Diagnosing shift starts with telling them apart.</aside>
+          <p>This factorization splits temporal change into two distinct mechanisms. Under <strong>covariate shift</strong>, the input distribution <span data-tex="P_t(X)">P&#8348;(X)</span> moves or stretches across feature space, while the true labeling rule <span data-tex="P(Y \mid X)">P(Y | X)</span> stays fixed. Under <strong>concept drift</strong>, the inputs may stay in the same region as before, yet the conditional rule <span data-tex="P_t(Y \mid X)">P&#8348;(Y | X)</span> itself rotates or flips. Real streams often mix both, and lumping them together as generic "drift" hides why a model actually fails.</p>
+          <aside class="callout">Where inputs appear (<span data-tex="P_t(X)">P&#8348;(X)</span>) and what they mean (<span data-tex="P_t(Y \mid X)">P&#8348;(Y | X)</span>) are separate axes of change. Diagnosing shift starts with telling them apart.</aside>
         </div>
         <figure class="interactive-figure" id="anatomy">
           <div class="figure-header">
-            <strong>Figure 1 · Anatomy of Shift</strong>
+            <strong>Figure 1 &middot; Anatomy of Shift</strong>
             <div class="preset-group" role="group" aria-label="Scenario presets" data-word-count-ignore>
               <button type="button" data-preset="covariate" aria-pressed="true">Covariate Shift</button>
               <button type="button" data-preset="concept" aria-pressed="false">Concept Drift</button>
               <button type="button" data-preset="both" aria-pressed="false">Both</button>
             </div>
+            <p class="figure-watch" hidden data-word-count-ignore><strong>What to watch</strong> <span role="status"></span></p>
           </div>
           <div class="figure-body" data-word-count-ignore>
             <div class="plot-column">
@@ -86,45 +92,48 @@
             <div class="figure-panel">
               <div class="range-control">
                 <label for="shift-time">Time (t)</label>
-                <output class="numeric" id="shift-time-value" for="shift-time">0.65</output>
+                <div class="numeric-readout"><input class="numeric numeric-entry" id="shift-time-value" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="0.65" aria-label="Time (t), editable value" aria-describedby="shift-time-warning"></div>
                 <div class="play-row"><input id="shift-time" type="range" min="0" max="1" step="0.01" value="0.65"><button type="button" data-play aria-controls="shift-time">Play</button></div>
+                <div class="numeric-warning" id="shift-time-warning" role="alert"></div>
               </div>
               <div class="range-control">
                 <label for="shift-strength">Shift strength</label>
-                <output class="numeric" id="shift-strength-value" for="shift-strength">1</output>
+                <div class="numeric-readout"><input class="numeric numeric-entry" id="shift-strength-value" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="1.00" aria-label="Shift strength, editable value" aria-describedby="shift-strength-warning"></div>
                 <input id="shift-strength" type="range" min="0" max="1" step="0.01" value="1">
+                <div class="numeric-warning" id="shift-strength-warning" role="alert"></div>
               </div>
               <dl class="metric-grid">
-                <div><dt>Mean Shift</dt><dd id="mean-shift" class="numeric">—</dd></div>
-                <div><dt>Boundary Rotation</dt><dd id="rotation" class="numeric">—</dd></div>
-                <div><dt>Conditional Label Flip</dt><dd id="label-flip" class="numeric">—</dd></div>
+                <div><dt>Mean Shift</dt><dd id="mean-shift" class="numeric">&mdash;</dd></div>
+                <div><dt>Boundary Rotation</dt><dd id="rotation" class="numeric">&mdash;</dd></div>
+                <div><dt>Conditional Label Flip</dt><dd id="label-flip" class="numeric">&mdash;</dd></div>
               </dl>
             </div>
           </div>
-          <figcaption>Scrub time <span data-tex="t">t</span> across modes. Under pure covariate shift, the point cloud drifts across the fixed boundary while the conditional label flip rate at fixed coordinates stays at 0%. Switch to concept drift to watch the boundary itself rotate.</figcaption>
+          <figcaption>Follow changes in the point cloud and decision boundary as time advances.</figcaption>
         </figure>
       </section>
       <section id="part-2" class="wide essay-part" aria-labelledby="failure-title">
         <div>
           <h2 id="failure-title">Part 2: Why Static Deep Learning Breaks Silently</h2>
-          <p>A typical neural network is trained once by empirical risk minimization on historical slices, producing a frozen predictor <span data-tex="\hat{f}">f̂</span>. As time moves forward, however, the quantity that matters is the time-varying risk:</p>
+          <p>A typical neural network is trained once by empirical risk minimization on historical slices, producing a frozen predictor <span data-tex="\hat{f}">f&#770;</span>. As time moves forward, however, the quantity that matters is the time-varying risk:</p>
           <div class="math-block">
-            <span class="math-expression" data-tex="\mathcal{R}_t(f) = \mathbb{E}_{(X,Y)\sim P_t}[\ell(f(X), Y)]">ℛₜ(f) = E<sub>(X,Y) ∼ Pₜ</sub>[ℓ(f(X), Y)]</span>
+            <span class="math-expression" data-tex="\mathcal{R}_t(f) = \mathbb{E}_{(X,Y)\sim P_t}[\ell(f(X), Y)]">&#8475;&#8348;(f) = E<sub>(X,Y) &sim; P&#8348;</sub>[&#8467;(f(X), Y)]</span>
             <span class="equation-number numeric">(2)</span>
           </div>
-          <p>Minimizing average loss on past data gives no guarantee on <span data-tex="\mathcal{R}_t(\hat{f})">ℛₜ(f̂)</span> once <span data-tex="P_t">Pₜ</span> departs from the training window. In practice, that departure often takes one of three forms: <strong>gradual drift</strong>, where the boundary turns slowly over time; <strong>abrupt switches</strong>, where a regime changes overnight; and <strong>recurring regimes</strong>, where older dynamics return after a temporary shift.</p>
+          <p>Minimizing average loss on past data gives no guarantee on <span data-tex="\mathcal{R}_t(\hat{f})">&#8475;&#8348;(f&#770;)</span> once <span data-tex="P_t">P&#8348;</span> departs from the training window. In practice, that departure often takes one of three forms: <strong>gradual drift</strong>, where the boundary turns slowly over time; <strong>abrupt switches</strong>, where a regime changes overnight; and <strong>recurring regimes</strong>, where older dynamics return after a temporary shift.</p>
           <p>What makes temporal drift difficult to catch is how easily standard evaluation hides it. Suppose we split a 12-slice stream randomly 50/50 instead of keeping chronological order. Under gradual drift, a small two-layer MLP reaches 23.9% error on the random split because training points are interleaved across the entire timeline; evaluated chronologically on future slices, the same model suffers 50.0% error.</p>
           <p>Chronological splitting is necessary, though still not a complete safeguard. In the abrupt-switch preset below, the validation slice just before the switch reports only 3.3% error, giving no warning before future error jumps to 83.9%. Under a recurring regime, the opposite can happen: a single chronological validation slice falls inside a transient middle state (83.3% error) that looks much worse than the slices that follow (33.3%).</p>
           <aside class="callout callout-warn">A strong validation score only validates the slice it came from. Shuffling time hides gradual decay, while pre-switch hold-outs cannot foresee abrupt regime flips.</aside>
         </div>
         <figure class="interactive-figure" id="temporal">
           <div class="figure-header">
-            <strong>Figure 2 · Silent Failure &amp; Validation Illusion</strong>
+            <strong>Figure 2 &middot; Silent Failure &amp; Validation Illusion</strong>
             <div class="preset-group" role="group" aria-label="Scenario presets" data-word-count-ignore>
               <button type="button" data-preset="gradual" aria-pressed="true">Gradual</button>
               <button type="button" data-preset="abrupt" aria-pressed="false">Abrupt</button>
               <button type="button" data-preset="recurring" aria-pressed="false">Recurring</button>
             </div>
+            <p class="figure-watch" hidden data-word-count-ignore><strong>What to watch</strong> <span role="status"></span></p>
           </div>
           <div class="figure-body" data-word-count-ignore>
             <div class="plot-column">
@@ -135,9 +144,8 @@
                 <li class="key key-blue dot">Class 0</li>
                 <li class="key key-vermillion dot">Class 1</li>
                 <li class="key key-ink">MLP boundary</li>
-                <li class="key key-gray dashed">True boundary / validation error</li>
+                <li class="key key-ink dashed">True boundary</li>
                 <li class="key key-ink ring">Misclassified</li>
-                <li class="key key-green">Test error / active slice</li>
               </ul>
             </div>
             <div class="figure-panel">
@@ -148,100 +156,141 @@
               </fieldset>
               <div class="range-control">
                 <label for="time-slice">Time slice</label>
-                <output class="numeric" id="time-slice-value" for="time-slice">7</output>
+                <div class="numeric-readout"><input class="numeric numeric-entry" id="time-slice-value" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="7" aria-label="Time slice, editable value" aria-describedby="time-slice-warning"></div>
                 <div class="play-row"><input id="time-slice" type="range" min="1" max="12" step="1" value="7"><button type="button" data-play aria-controls="time-slice">Play</button></div>
+                <div class="numeric-warning" id="time-slice-warning" role="alert"></div>
               </div>
               <div class="range-control" hidden>
                 <label for="switch-step">Switch step</label>
-                <output class="numeric" id="switch-step-value" for="switch-step">7</output>
+                <div class="numeric-readout"><input class="numeric numeric-entry" id="switch-step-value" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="7" aria-label="Switch step, editable value" aria-describedby="switch-step-warning"></div>
                 <input id="switch-step" type="range" min="2" max="12" step="1" value="7">
+                <div class="numeric-warning" id="switch-step-warning" role="alert"></div>
               </div>
               <dl class="metric-grid">
-                <div><dt>Validation Error</dt><dd id="validation-error" class="numeric">—</dd></div>
-                <div><dt>Future / Test Error</dt><dd id="test-error" class="numeric">—</dd></div>
-                <div><dt>Current Slice Error</dt><dd id="slice-error" class="numeric">—</dd></div>
+                <div><dt>Validation Error</dt><dd id="validation-error" class="numeric">&mdash;</dd></div>
+                <div><dt>Future / Test Error</dt><dd id="test-error" class="numeric">&mdash;</dd></div>
+                <div><dt>Current Slice Error</dt><dd id="slice-error" class="numeric">&mdash;</dd></div>
               </dl>
               <p id="split-note" class="control-note"></p>
             </div>
           </div>
-          <figcaption>Compare a frozen two-layer MLP across 12 time slices. Toggle between chronological and random 50/50 splits to see how random shuffling masks gradual drift, then switch to abrupt mode to inspect the gap between calm validation and post-switch collapse.</figcaption>
+          <figcaption>Compare how a frozen two-layer MLP performs over 12 time slices under chronological and random splits.</figcaption>
         </figure>
       </section>
       <section id="part-3" class="wide essay-part" aria-labelledby="mitigation-title">
         <div>
-          <h2 id="mitigation-title">Part 3: Mathematical Modeling &amp; Mitigation</h2>
-          <p>Because covariate shift and concept drift alter different parts of <span data-tex="P_t(X, Y)">Pₜ(X, Y)</span>, no single fix handles both. Two classical weighting strategies show how modifying the training objective targets each failure mode:</p>
+          <h2 id="mitigation-title">Part 3: Adapting to a Moving Target</h2>
+          <p>Because covariate shift and concept drift change different parts of <span data-tex="P_t(X, Y)">P<sub>t</sub>(X, Y)</span>, no single adaptation rule handles both. Two practical ideas illustrate how each failure mode requires different information at deployment time:</p>
           <div class="math-block">
-            <span class="math-expression" data-tex="\begin{gathered}\sum_i \frac{p_{\text{target}}(x_i)}{p_{\text{source}}(x_i)}\,\ell(f(x_i), y_i) \\ \text{and}\quad \sum_{s \le t} \lambda^{t-s}\,\ell(f(x_s), y_s)\end{gathered}">∑<sub>i</sub> [p<sub>target</sub>(x<sub>i</sub>) / p<sub>source</sub>(x<sub>i</sub>)] ℓ(f(x<sub>i</sub>), y<sub>i</sub>)<br>and ∑<sub>s ≤ t</sub> λ<sup>t−s</sup> ℓ(f(x<sub>s</sub>), y<sub>s</sub>)</span>
+            <span class="math-expression" data-tex="\begin{gathered}\tilde{x}_t = \frac{x_t - \hat{\mu}_t}{\hat{\sigma}_t + \epsilon} \\ \text{and}\quad \min_{\theta} \sum_{s=0}^{t-1} \lambda^{t-1-s}\,\ell(f_\theta(x_s), y_s)\end{gathered}">x&#771;<sub>t</sub> = (x<sub>t</sub> &minus; &mu;&#770;<sub>t</sub>) / (&sigma;&#770;<sub>t</sub> + &epsilon;)<br>and min<sub>&theta;</sub> &sum;<sub>s=0</sub><sup>t&minus;1</sup> &lambda;<sup>t&minus;1&minus;s</sup> &ell;(f<sub>&theta;</sub>(x<sub>s</sub>), y<sub>s</sub>)</span>
             <span class="equation-number numeric">(3)</span>
           </div>
-          <p><strong>Importance weighting</strong> reweights historical examples in feature space. When a model is misspecified (for instance, a linear classifier approximating a curved true boundary), ordinary ERM spreads its accuracy over the old input cloud and gets 18.0% error on the shifted target. Weighting each point by the density ratio <span data-tex="p_{\text{target}}(x)/p_{\text{source}}(x)">p<sub>target</sub>(x)/p<sub>source</sub>(x)</span> concentrates capacity on the new region and cuts target error to 5.3%.</p>
-          <p><strong>Time-weighted adaptation</strong> reweights observations along the time axis with a forgetting factor <span data-tex="\lambda \in (0, 1]">λ ∈ (0, 1]</span>, giving recent data an effective window of <span data-tex="N_{\text{eff}} = 1/(1-\lambda)">N<sub>eff</sub> = 1/(1−λ)</span>. When a concept flip leaves <span data-tex="P_t(X)">Pₜ(X)</span> unchanged, all density ratios equal one; both static and importance-weighted models remain stuck at 97.5% error, while time-weighted fitting (at <span data-tex="\lambda = 0.75">λ = 0.75</span>) adapts to the flipped rule and brings error down to 16.5%.</p>
-          <p>Both methods have sharp limits. Under severe covariate shift with little overlap between past and future inputs, density ratios concentrate on a handful of source points. In the severe-shift preset, the effective sample size collapses from 240 points to roughly 2, pushing importance-weighted error up to 71.3%, which is much worse than leaving the static model untouched (37.5%).</p>
-          <p>Time weighting carries its own bias-variance tradeoff. Keeping <span data-tex="\lambda">λ</span> close to 1 preserves stale bias after a shift, while setting <span data-tex="\lambda">λ</span> too small shrinks <span data-tex="N_{\text{eff}}">N<sub>eff</sub></span> and amplifies estimation variance on noisy slices. The lower panel of Figure 3 traces this tradeoff directly through a multi-seed Monte Carlo Brier decomposition.</p>
+          <p><strong>Test-time normalization</strong> (the core idea behind methods such as adaptive batch normalization) rescales incoming features using the current slice's unlabeled mean <span data-tex="\hat{\mu}_t">&mu;&#770;<sub>t</sub></span> and standard deviation <span data-tex="\hat{\sigma}_t">&sigma;&#770;<sub>t</sub></span>, then applies the frozen model without needing new labels. In the scale-and-offset shift stream below, the static model stays anchored near the origin and averages 42.7% error (53.3% by slice 20). Recentering each slice cuts average error to 1.9% (3.3% at slice 20), whereas label-based online adaptation trails behind the moving cloud at 24.9% average error.</p>
+          <p><strong>Online adaptation</strong> instead keeps updating model parameters from recent labeled slices with a forgetting factor <span data-tex="\lambda \in (0, 1]">&lambda; &isin; (0, 1]</span>, giving an effective memory of <span data-tex="N_{\text{eff}} = 1/(1-\lambda)">N<sub>eff</sub> = 1/(1&minus;&lambda;)</span> slices. Under concept rotation, input statistics never change, so normalization is identical to the static model: both average 48.3% error and reach 96.7% by slice 20. Online adaptation tracks the turning boundary step by step, holding average error to 16.8% at <span data-tex="\lambda = 0.75">&lambda; = 0.75</span> and dropping further to 8.8% at <span data-tex="\lambda = 0.40">&lambda; = 0.40</span>.</p>
+          <p>Faster forgetting carries a clear stability cost. On the noisy stationary stream with small slices, the static model remains steady at 28.1% average error. Lowering <span data-tex="\lambda">&lambda;</span> from 0.75 to 0.40 shrinks the effective window so much that the online boundary visibly wobbles from slice to slice, raising error from 29.4% to 30.8% (while estimating slice moments on tiny batches nudges normalized error to 31.7%).</p>
         </div>
         <figure class="interactive-figure" id="mitigation">
           <div class="figure-header">
-            <strong>Figure 3 · Matching the Tool to the Shift</strong>
+            <strong>Figure 3 &middot; Adapting to a Changing Stream</strong>
             <div class="preset-group" role="group" aria-label="Scenario presets" data-word-count-ignore>
-              <button type="button" data-preset="covariate" aria-pressed="true">Curved Covariate Shift</button>
-              <button type="button" data-preset="concept" aria-pressed="false">Concept Flip</button>
-              <button type="button" data-preset="severe" aria-pressed="false">Severe Shift / Low Overlap</button>
+              <button type="button" data-preset="scale" aria-pressed="true">Scale &amp; Offset Shift</button>
+              <button type="button" data-preset="concept" aria-pressed="false">Concept Rotation</button>
+              <button type="button" data-preset="noisy" aria-pressed="false">Noisy Stream</button>
             </div>
+            <p class="figure-watch" hidden data-word-count-ignore><strong>What to watch</strong> <span role="status"></span></p>
           </div>
           <div class="figure-body" data-word-count-ignore>
             <div class="plot-column">
               <div class="plot-stage plot-stage-double">
-                <canvas role="img" aria-label="Compare target errors and the Brier decomposition across forgetting factors.">Compare target errors and the Brier decomposition across forgetting factors.</canvas>
+                <canvas role="img" aria-label="Current deployment slice and classification errors over time.">Current deployment slice and classification errors over time.</canvas>
               </div>
               <ul class="plot-legend" aria-label="Plot legend">
                 <li class="key key-blue dot">Class 0</li>
                 <li class="key key-vermillion dot">Class 1</li>
-                <li class="key key-gray ring">Historical points</li>
-                <li class="key key-gray dot">Target points</li>
-                <li class="key key-blue">Brier bias²</li>
-                <li class="key key-purple">Variance</li>
-                <li class="key key-ink">Total Brier error</li>
-                <li class="key key-green dashed">Selected λ</li>
+                <li class="key key-gray dashed">True boundary</li>
+                <li class="key key-green">Recent Online boundaries</li>
               </ul>
             </div>
             <div class="figure-panel">
+              <div class="range-control">
+                <label for="deployment-slice">Time slice</label>
+                <div class="numeric-readout"><input class="numeric numeric-entry" id="deployment-slice-value" type="text" inputmode="numeric" autocomplete="off" maxlength="2" value="1" aria-label="Time slice (1 to 20), editable value" aria-describedby="deployment-slice-warning"><span aria-hidden="true"> / 20</span></div>
+                <div class="play-row"><input id="deployment-slice" type="range" min="1" max="20" step="1" value="1"><button type="button" data-play aria-controls="deployment-slice">Play</button></div>
+                <div class="numeric-warning" id="deployment-slice-warning" role="alert"></div>
+              </div>
+              <div class="range-control">
+                <label for="lambda">Forgetting factor (&lambda;)</label>
+                <div class="numeric-readout"><input class="numeric numeric-entry" id="lambda-value" type="text" inputmode="decimal" autocomplete="off" maxlength="7" value="0.75" aria-label="Forgetting factor (&lambda;), editable value" aria-describedby="lambda-warning effective-window"></div>
+                <input id="lambda" type="range" min="0.40" max="0.99" step="0.01" value="0.75" aria-describedby="effective-window">
+                <div class="numeric-warning" id="lambda-warning" role="alert"></div>
+                <span id="effective-window" class="numeric">N<sub>eff</sub> <span id="effective-window-value">1.0</span> slices</span>
+              </div>
               <fieldset>
                 <legend>Model visibility</legend>
                 <label class="key key-ink"><input type="checkbox" value="static" checked> Static ERM</label>
-                <label class="key key-purple"><input type="checkbox" value="importanceWeighted" checked> Importance-Weighted</label>
-                <label class="key key-green"><input type="checkbox" value="timeWeighted" checked> Time-Weighted</label>
+                <label class="key key-purple"><input type="checkbox" value="normalized" checked> Test-Time Normalization</label>
+                <label class="key key-green"><input type="checkbox" value="online" checked> Online Adaptation</label>
               </fieldset>
-              <div class="range-control">
-                <label for="lambda">Forgetting factor (λ)</label>
-                <output class="numeric" id="lambda-value" for="lambda">0.75</output>
-                <input id="lambda" type="range" min="0.55" max="1" step="0.01" value="0.75">
-              </div>
-              <dl class="metric-grid">
-                <div><dt>Static Target Error</dt><dd id="static-error" class="numeric">—</dd></div>
-                <div><dt>Importance-Weighted Target Error</dt><dd id="importance-error" class="numeric">—</dd></div>
-                <div><dt>Time-Weighted Target Error</dt><dd id="time-error" class="numeric">—</dd></div>
-                <div><dt>Importance ESS</dt><dd id="importance-ess" class="numeric">—</dd></div>
-                <div><dt>Effective Window (Nₑff)</dt><dd id="effective-window" class="numeric">—</dd></div>
+              <p class="model-inspection-hint">Select a model to shade its decision regions and ring its mistakes. Arrows point toward Class 1.</p>
+              <dl class="metric-grid" aria-label="Classification error on the current slice">
+                <div><dt>Static</dt><dd id="static-error" class="numeric">&mdash;</dd><meter class="error-bar" max="1" value="0" aria-hidden="true"></meter></div>
+                <div><dt>Normalized</dt><dd id="normalized-error" class="numeric">&mdash;</dd><meter class="error-bar" max="1" value="0" aria-hidden="true"></meter></div>
+                <div><dt>Online</dt><dd id="online-error" class="numeric">&mdash;</dd><meter class="error-bar" max="1" value="0" aria-hidden="true"></meter></div>
               </dl>
             </div>
           </div>
-          <figcaption>Switch presets to see each method succeed and fail. Point size reflects importance weights, while opacity reflects recency weights. Drag <span data-tex="\lambda">λ</span> to trace squared bias and variance across forgetting rates.</figcaption>
+          <figcaption>Play the 20-slice stream across presets. Click any model card to inspect its decision region and mistakes, and drag <span data-tex="\lambda">&lambda;</span> to compare tracking speed against noise sensitivity.</figcaption>
         </figure>
         <div>
-          <p>Handling distribution shift over time starts well before choosing a larger architecture. Separating input movement from rule changes, validating along the time axis, and matching the weighting strategy to the actual shift make temporal failures visible before deployment and give us principled ways to respond.</p>
+          <p>Handling distribution shift over time starts well before choosing a larger architecture. Separating input movement from rule changes, validating along the time axis, and matching unlabeled normalization or labeled online updates to the shift at hand turn temporal failures from silent bugs into measurable engineering tradeoffs.</p>
         </div>
       </section>
       <section id="references" aria-labelledby="references-title">
         <h2 id="references-title">References</h2>
         <ol>
-          <li>Shimodaira, H. (2000). Improving predictive inference under covariate shift by weighting the log-likelihood function. <cite>Journal of Statistical Planning and Inference</cite>, 90(2), 227-244.</li>
-          <li>Quiñonero-Candela, J., Sugiyama, M., Schwaighofer, A., &amp; Lawrence, N. D. (2009). <cite>Dataset Shift in Machine Learning</cite>. MIT Press.</li>
-          <li>Gama, J., Žliobaitė, I., Bifet, A., Pechenizkiy, M., &amp; Bouchachia, A. (2014). A survey on concept drift adaptation. <cite>ACM Computing Surveys</cite>, 46(4), 1-37.</li>
-          <li>Koh, P. W., Sagawa, S., Marklund, H., Xie, S. M., Zhang, M., Balsubramani, A., et al. (2021). WILDS: A benchmark of in-the-wild distribution shifts. <cite>ICML</cite>.</li>
+          <li>Qui&ntilde;onero-Candela, J., Sugiyama, M., Schwaighofer, A., &amp; Lawrence, N. D. (2009). <cite><a href="https://doi.org/10.7551/mitpress/9780262170055.001.0001" target="_blank" rel="noopener noreferrer">Dataset Shift in Machine Learning</a></cite>. MIT Press.</li>
+          <li>Gama, J., &#381;liobait&#279;, I., Bifet, A., Pechenizkiy, M., &amp; Bouchachia, A. (2014). <a href="https://doi.org/10.1145/2523813" target="_blank" rel="noopener noreferrer">A survey on concept drift adaptation</a>. <cite>ACM Computing Surveys</cite>, 46(4), 1&ndash;37.</li>
+          <li>Li, Y., Wang, N., Shi, J., Hou, X., &amp; Liu, J. (2018). <a href="https://arxiv.org/abs/1603.04779" target="_blank" rel="noopener noreferrer">Adaptive batch normalization for practical domain adaptation</a>. <cite>Pattern Recognition</cite>, 80, 109&ndash;117.</li>
+          <li>Koh, P. W., Sagawa, S., Marklund, H., Xie, S. M., Zhang, M., Balsubramani, A., et al. (2021). <a href="https://proceedings.mlr.press/v139/koh21a.html" target="_blank" rel="noopener noreferrer">WILDS: A benchmark of in-the-wild distribution shifts</a>. <cite>ICML</cite>.</li>
         </ol>
       </section>
+      <nav class="post-neighbors" aria-label="Post navigation" data-word-count-ignore>
+        <span class="post-neighbor" role="link" aria-disabled="true" data-post-neighbor="previous">
+          <span>Previous</span>
+          <strong>No previous post</strong>
+        </span>
+        <span class="post-neighbor" role="link" aria-disabled="true" data-post-neighbor="next">
+          <span>Next</span>
+          <strong>No next post</strong>
+        </span>
+      </nav>
     </article>
   </main>
+  <template id="plot-toolbar" data-word-count-ignore>
+    <div class="view-toolbar">
+      <div class="view-switch" role="group" aria-label="Plot view">
+        <button type="button" data-view="3d">3D</button>
+        <button type="button" data-view="2d">2D</button>
+      </div>
+      <span class="orbit-hint">Drag to rotate</span>
+      <div class="camera-controls" hidden>
+        <div class="view-switch" role="group" aria-label="Plot zoom">
+          <button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button>
+          <button type="button" data-zoom="reset" aria-label="Reset zoom, current zoom 100%">100%</button>
+          <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        </div>
+        <button type="button" class="reset-view">Reset View</button>
+      </div>
+    </div>
+  </template>
+  <div class="floating-dock" role="group" aria-label="Page controls" data-word-count-ignore>
+    <button type="button" class="floating-top" aria-label="Back to top" title="Back to top" tabindex="-1" inert>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-6 6 6-6 6 6"/></svg>
+    </button>
+    <button type="button" class="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></svg>
+      <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg>
+    </button>
+  </div>
 </body>
 </html>

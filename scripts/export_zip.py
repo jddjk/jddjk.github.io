@@ -12,10 +12,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 ARTICLE = PurePosixPath("posts/distribution-shift")
 ENTRY = ARTICLE / "index.html"
-SITE_LINKS = {
-    "../../index.html": PurePosixPath("index.html"),
-    "../../cv.html": PurePosixPath("cv.html"),
-    "../../blog/index.html": PurePosixPath("blog/index.html"),
+SITE_PAGES = {
+    PurePosixPath(page)
+    for page in ("index.html", "cv.html", "blog/index.html", "notes/index.html", "music/index.html")
 }
 PRIVATE = ROOT / "submission_private"
 DESTINATION = PRIVATE / "export_source"
@@ -37,6 +36,7 @@ CSS_URL = re.compile(r"""url\(\s*(['"]?)(.*?)\1\s*\)|@import\s+(['"])(.*?)\3""",
 JS_IMPORT = re.compile(
     r"""(?:\b(?:import|export)\s+[^;"']*?\bfrom\s*|\bimport\s*(?:\(\s*)?)(['"])(.*?)\1"""
 )
+JS_MODULE_URL = re.compile(r"""\bnew\s+URL\(\s*(['"])(.*?)\1\s*,\s*import\.meta\.url\s*\)""")
 
 
 class HtmlLinks(HTMLParser):
@@ -52,8 +52,7 @@ class HtmlLinks(HTMLParser):
             raise ValueError("Use a stylesheet or individual src URLs for article assets.")
         for name in ("href", "src", "poster", "data"):
             if name in attrs and (name != "data" or tag == "object"):
-                site_link = tag == "a" and name == "href" and "data-site-link" in attrs
-                self.urls.append((attrs[name], site_link))
+                self.urls.append(attrs[name])
 
     handle_startendtag = handle_starttag
 
@@ -66,8 +65,8 @@ def references(path, source):
         return parser.urls
     if path.suffix == ".css":
         source = re.sub(r"/\*.*?\*/", "", source, flags=re.S)
-        return [(match[1] or match[3], False) for match in CSS_URL.findall(source)]
-    return [(match[1], False) for match in JS_IMPORT.findall(source)]
+        return [match[1] or match[3] for match in CSS_URL.findall(source)]
+    return [match[1] for pattern in (JS_IMPORT, JS_MODULE_URL) for match in pattern.findall(source)]
 
 
 def exact_file(root, relative):
@@ -98,8 +97,8 @@ def resolve_reference(owner, url):
     target = PurePosixPath(posixpath.normpath((owner.parent / path).as_posix()))
     if path.endswith("/"):
         target /= "index.html"
-    if not (target.is_relative_to(ARTICLE) or target.is_relative_to("assets")):
-        raise ValueError(f"{owner}: URL leaves the article and shared assets: {url!r}")
+    if target not in SITE_PAGES and not (target.is_relative_to("posts") or target.is_relative_to("assets")):
+        raise ValueError(f"{owner}: URL leaves the site pages, posts, and shared assets: {url!r}")
     return target
 
 
@@ -113,11 +112,7 @@ def dependencies(root, entries):
         source = exact_file(root, relative)
         found.add(relative)
         if relative.suffix in {".html", ".css", ".js"}:
-            for url, site_link in references(relative, source.read_text(encoding="utf-8")):
-                if site_link and relative == ENTRY and url in SITE_LINKS:
-                    if root == ROOT:
-                        exact_file(root, SITE_LINKS[url])
-                    continue
+            for url in references(relative, source.read_text(encoding="utf-8")):
                 target = resolve_reference(relative, url)
                 if target is not None:
                     pending.append(target)

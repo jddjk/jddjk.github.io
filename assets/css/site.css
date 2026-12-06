@@ -1,9 +1,12 @@
 * { box-sizing: border-box; }
 
-body {
-  margin: 0;
+html {
   background: var(--page);
   color: var(--ink);
+}
+
+body {
+  margin: 0;
   font: 1rem / 1.72 var(--font-sans);
 }
 
@@ -53,7 +56,10 @@ code, pre, output, .numeric {
 .layout > .wide { grid-column: wide; }
 .layout > .full { grid-column: full; }
 
-.site-header { border-bottom: 1px solid var(--border); }
+.site-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--page);
+}
 
 .site-header nav {
   display: flex;
@@ -64,7 +70,10 @@ code, pre, output, .numeric {
 
 .site-header a { text-decoration: none; }
 .site-header a:hover { text-decoration: underline; }
-.site-header a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.site-header a:is([aria-current="page"], [aria-current="true"]) {
+  color: var(--ink);
+  font-weight: 600;
+}
 
 main {
   padding-block: clamp(2.75rem, 8vw, 5.5rem);
@@ -126,4 +135,112 @@ main {
 .cv-action[aria-disabled="true"] {
   background: var(--panel);
   color: var(--secondary);
+}
+
+.writing-card {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  text-decoration: none;
+}
+
+.writing-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.25rem;
+}
+
+.writing-card :is(h2, h3, p) { margin: 0; }
+.writing-card p { margin-top: 0.5rem; color: var(--secondary); }
+.writing-card:hover :is(h2, h3) { text-decoration: underline; }
+
+.empty-card {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+
+.empty-card h2 { margin: 0 0 0.35rem; }
+.empty-card p { margin: 0; color: var(--secondary); }
+
+@media (max-width: 34rem) {
+  .writing-card { grid-template-columns: minmax(0, 1fr); }
+}
+
+.site-header nav { align-items: center; }
+
+.floating-dock {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 999;
+  display: grid;
+  gap: 8px;
+}
+
+.floating-dock button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease,
+    background-color 180ms ease, opacity 180ms ease, transform 180ms ease;
+}
+
+.floating-dock button:hover,
+.floating-dock button:focus-visible {
+  border-color: var(--accent);
+  background: var(--page);
+  color: var(--accent);
+}
+
+.floating-dock svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.theme-toggle .theme-sun,
+:root[data-theme="dark"] .theme-toggle .theme-moon { display: none; }
+:root[data-theme="dark"] .theme-toggle .theme-sun { display: block; }
+
+.floating-top {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+.floating-top.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+:root[data-theme="dark"] .writing-card img { filter: invert(0.91) hue-rotate(180deg); }
+:root[data-theme="dark"] :is(pre, code, .math-block) {
+  border-radius: 0.25rem;
+  background: var(--code-surface);
+  color: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-dock button { transition: none; }
 }

@@ -32,15 +32,6 @@ function project({ mean: [mx, my], scales: [sx, sy], angle }, [u, v]) {
   return { x: mx + c * sx * u - s * sy * v, y: my + s * sx * u + c * sy * v };
 }
 
-function logDensity({ mean: [mx, my], scales: [sx, sy], angle }, { x, y }) {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  const u = (c * (x - mx) + s * (y - my)) / sx;
-  const v = (-s * (x - mx) + c * (y - my)) / sy;
-  // The common 2π factor cancels in the density ratio.
-  return -Math.log(sx * sy) - 0.5 * (u * u + v * v);
-}
-
 function ellipse(distribution, radius) {
   return Array.from({ length: 65 }, (_, i) => {
     const angle = 2 * Math.PI * i / 64;
@@ -183,7 +174,7 @@ function shuffledCopy(points, random) {
 }
 
 // t scales the drift amplitude. switchStep is the first slice in the new
-// regime (one-based). The recurring pattern follows A–B–A in four-slice blocks.
+// regime (one-based). The recurring pattern follows A-B-A in four-slice blocks.
 export function simulateTemporalDrift({
   t = 1, pattern = "gradual", switchStep = 7, split = "chronological", seed = 202,
 } = {}) {
@@ -227,7 +218,7 @@ export function simulateTemporalDrift({
   };
 }
 
-// Solve the 3×3 positive-definite Newton system by Cholesky factorization.
+// Solve the 3-by-3 positive-definite Newton system by Cholesky factorization.
 function newtonStep([a, b, c, d, e, f], [g0, g1, g2]) {
   const l00 = Math.sqrt(a);
   const l10 = b / l00;
@@ -243,12 +234,12 @@ function newtonStep([a, b, c, d, e, f], [g0, g1, g2]) {
   return [(z0 - l10 * step1 - l20 * step2) / l00, step1, step2];
 }
 
-function fitLogistic(points, weights) {
+function fitLogistic(points, weights, initial = [0, 0, 0]) {
   const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
   const normalized = weights.map(weight => weight / totalWeight);
   // A small intercept penalty also keeps Newton's system positive definite.
   const penalties = [0.015, 0.015, 0.001];
-  const coefficients = [0, 0, 0];
+  const coefficients = [...initial];
   const score = (x, y) => coefficients[0] * x + coefficients[1] * y + coefficients[2];
 
   for (let iteration = 0; iteration < 25; iteration += 1) {
@@ -291,96 +282,91 @@ function fitLogistic(points, weights) {
       previous.forEach((value, i) => { coefficients[i] = value; });
     }
   }
-  return { coefficients, predictProbability: (x, y) => sigmoid(score(x, y)) };
+  return coefficients;
 }
 
-function timeWeights(points, lambda) {
-  // Normalized time is expressed in slice intervals for the decay exponent.
-  return points.map(point => lambda ** point.age);
+function featureStats(points) {
+  const mean = ["x", "y"].map(key => points.reduce((sum, point) => sum + point[key], 0) / points.length);
+  const scales = ["x", "y"].map((key, i) => Math.sqrt(points.reduce(
+    (sum, point) => sum + (point[key] - mean[i]) ** 2, 0) / points.length));
+  return { mean, scales };
 }
 
-function decaySweep(trainingRuns, targetPoints) {
-  const lambdas = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1];
-  return lambdas.map(lambda => {
-    const models = trainingRuns.map(points => fitLogistic(points, timeWeights(points, lambda)));
-    let biasSquared = 0;
-    let variance = 0;
-    for (const { x, y, label } of targetPoints) {
-      const predictions = models.map(model => model.predictProbability(x, y));
-      const mean = predictions.reduce((sum, p) => sum + p, 0) / models.length;
-      biasSquared += (mean - label) ** 2;
-      variance += predictions.reduce((sum, p) => sum + (p - mean) ** 2, 0) / models.length;
-    }
-    biasSquared /= targetPoints.length;
-    variance /= targetPoints.length;
-    const classificationErrorMean = models.reduce((sum, model) =>
-      sum + classificationError(targetPoints, model.predictProbability), 0) / models.length;
-    return { lambda, biasSquared, variance, brierError: biasSquared + variance, classificationError: classificationErrorMean };
-  });
+function standardize({ x, y }, { mean, scales }) {
+  return { x: (x - mean[0]) / scales[0], y: (y - mean[1]) / scales[1] };
 }
 
-// The methods share one historical sample. Its marginal feature distribution
-// stays Gaussian, so importance weighting uses the actual source density.
-// Bias and variance use independent training draws and a fixed target set.
-export function simulateMitigation({
-  t = 1, preset = "covariate", lambda = 0.75, weightClip = 20, seed = 303, sweep = true,
-} = {}) {
-  unitTime(t);
-  checkChoice(preset, ["covariate", "concept", "severe"]);
-  if (!Number.isFinite(lambda) || lambda < 0.55 || lambda > 1) {
-    throw new RangeError("lambda must be in [0.55, 1]");
-  }
-  if (!Number.isFinite(weightClip) || weightClip <= 0) {
-    throw new RangeError("weightClip must be positive and finite");
+function rawBoundary([wx, wy, bias], { mean, scales }) {
+  const x = wx / scales[0];
+  const y = wy / scales[1];
+  return [x, y, bias - x * mean[0] - y * mean[1]];
+}
+
+export function simulateMitigation({ preset = "scale", lambda = 0.75, seed = 303 } = {}) {
+  checkChoice(preset, ["scale", "concept", "noisy"]);
+  if (!Number.isFinite(lambda) || lambda < 0.4 || lambda > 0.99) {
+    throw new RangeError("lambda must be in [0.40, 0.99]");
   }
 
-  const source = gaussian([0, 0], [1, 1]);
-  const target = gaussian([t * { covariate: 1.55, concept: 0, severe: 5.6 }[preset], 0], source.scales);
-  const bounds = { ...squareBounds, xMax: Math.max(5, target.mean[0] + 3.5) };
-  function labelAt(point, time) {
-    if (preset === "concept") return lineLabel(point, time >= 0.7 ? Math.PI : 0);
-    return Number(point.y >= 0.24 * (point.x ** 2 - 1));
-  }
-
-  function history(runSeed) {
-    const random = randomSource(runSeed);
-    return Array.from({ length: 240 }, (_, id) => {
-      const step = Math.floor(id / 20);
-      const time = t * step / 12;
-      const point = project(source, normalPair(random));
-      return { ...point, id, time, age: (12 - step) * t, label: labelAt(point, time) };
+  const random = randomSource(seed);
+  const noisy = preset === "noisy";
+  const slices = Array.from({ length: 21 }, (_, time) => {
+    const progress = time / 20;
+    const distribution = preset === "scale"
+      ? gaussian([3 * progress, 6 * progress], [1 + 0.9 * progress, 1 + 0.45 * progress])
+      : gaussian([0, 0], [1, 1]);
+    const angle = preset === "concept" ? Math.PI * Math.max(0, time - 1) / 19 : 0;
+    const normal = [-Math.sin(angle), Math.cos(angle), 0];
+    const canonical = Array.from({ length: noisy && time > 0 ? 18 : 60 }, () => {
+      const [x, y] = normalPair(random);
+      return { x, y };
     });
+    // Fix the clean slices' empirical marginal moments so only the selected shift moves them.
+    const canonicalStats = featureStats(canonical);
+    const points = canonical.map(sample => {
+      const { x, y } = noisy ? sample : standardize(sample, canonicalStats);
+      const label = Number(normal[0] * x + normal[1] * y >= 0);
+      const flip = noisy && random() < 0.23;
+      return { ...project(distribution, [x, y]), time, label: flip ? 1 - label : label };
+    });
+    return { time, points, trueBoundary: rawBoundary(normal, distribution) };
+  });
+  const initialStats = featureStats(slices[0].points);
+  const trainingPoint = point => {
+    const { x, y } = standardize(point, initialStats);
+    return { x, y, label: point.label, time: point.time };
+  };
+  const history = slices[0].points.map(trainingPoint);
+  const base = fitLogistic(history, history.map(() => 1));
+  let online = base;
+
+  for (const slice of slices.slice(1)) {
+    const { time, points } = slice;
+    const weights = Array.from({ length: time }, (_, age) => lambda ** age);
+    if (time > 1) {
+      online = fitLogistic(history, history.map(point => weights[time - 1 - point.time]), online);
+    }
+    const boundaries = {
+      static: rawBoundary(base, initialStats),
+      normalized: rawBoundary(base, featureStats(points)),
+      online: rawBoundary(online, initialStats),
+    };
+    slice.models = Object.fromEntries(Object.entries(boundaries).map(([method, boundary]) => {
+      const [wx, wy, bias] = boundary;
+      const mistakes = points.map(({ x, y, label }) => Number(wx * x + wy * y + bias >= 0) !== label);
+      return [method, { boundary, mistakes, error: mistakes.filter(Boolean).length / points.length }];
+    }));
+    slice.effectiveWindow = weights.reduce((sum, weight) => sum + weight, 0) ** 2
+      / weights.reduce((sum, weight) => sum + weight ** 2, 0);
+    history.push(...points.map(trainingPoint));
   }
 
-  const trainingPoints = history(seed);
-  const targetRandom = randomSource(seed ^ 0x4f13);
-  const targetPoints = Array.from({ length: 400 }, (_, id) => {
-    const point = project(target, normalPair(targetRandom));
-    return { ...point, id, time: t, label: labelAt(point, t) };
-  });
-  const logWeights = trainingPoints.map(point =>
-    Math.min(Math.log(weightClip), logDensity(target, point) - logDensity(source, point)));
-  // Rescaling preserves ESS and the normalized weighted objective.
-  const maxLogWeight = Math.max(...logWeights);
-  const scaledWeights = logWeights.map(weight => Math.exp(weight - maxLogWeight));
-  const weightSum = scaledWeights.reduce((sum, weight) => sum + weight, 0);
-  const effectiveSampleSize = weightSum ** 2 / scaledWeights.reduce((sum, weight) => sum + weight ** 2, 0);
-  const weights = {
-    static: trainingPoints.map(() => 1),
-    importanceWeighted: scaledWeights,
-    timeWeighted: timeWeights(trainingPoints, lambda),
+  const points = slices.flatMap(slice => slice.points);
+  const axisBounds = key => {
+    const values = points.map(point => point[key]);
+    return [Math.floor(Math.min(...values) - 0.5), Math.ceil(Math.max(...values) + 0.5)];
   };
-  const models = Object.fromEntries(Object.entries(weights).map(([method, methodWeights]) => {
-    const model = fitLogistic(trainingPoints, methodWeights);
-    return [method, { ...model, error: classificationError(targetPoints, model.predictProbability) }];
-  }));
-  const curve = sweep
-    ? decaySweep([trainingPoints, ...Array.from({ length: 7 }, (_, i) =>
-      history(seed ^ Math.imul(i + 1, 0x9e3779b9)))], targetPoints)
-    : [];
-
-  return {
-    bounds, source, target, trainingPoints, targetPoints, models, effectiveSampleSize,
-    importanceWeights: logWeights.map(weight => Math.exp(weight)), curve,
-  };
+  const [xMin, xMax] = axisBounds("x");
+  const [yMin, yMax] = axisBounds("y");
+  return { bounds: { xMin, xMax, yMin, yMax }, slices };
 }
