@@ -248,8 +248,12 @@ mountAnatomy();
 mountTemporal();
 mountMitigation();
 
-const equation = document.querySelector("[data-tex]");
-window.katex?.render(equation.dataset.tex, equation, { displayMode: true, throwOnError: false });
+for (const equation of document.querySelectorAll("[data-tex]")) {
+  window.katex?.render(equation.dataset.tex, equation, {
+    displayMode: equation.classList.contains("math-expression"),
+    throwOnError: false,
+  });
+}
 
 const jumpBar = document.querySelector(".part-nav");
 const sidebar = document.querySelector(".part-sidebar");

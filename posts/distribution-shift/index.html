@@ -52,12 +52,14 @@
       <section id="part-1" class="wide essay-part" aria-labelledby="assumption-title">
         <div>
           <h2 id="assumption-title">Part 1: The Hidden i.i.d. Assumption</h2>
-          <p>Introduce the time-varying joint distribution.</p>
+          <p>Standard supervised learning rests on a quiet assumption: the samples we train on and the samples we see after deployment come from the same probability distribution. That i.i.d. premise works well on fixed benchmarks, where shuffling a dataset into training and test splits makes both sets statistically interchangeable. Once a model runs over time, such as pricing risk, forecasting demand, or reading sensor streams, that symmetry breaks. The world changes, and the data distribution moves with it.</p>
+          <p>Indexing the joint distribution by time <span data-tex="t">t</span> makes the failure modes easier to separate:</p>
           <div class="math-block">
-            <span class="math-expression" data-tex="P_t(X,Y) = P_t(X)P_t(Y\mid X)">Pₜ(X,Y) = Pₜ(X)Pₜ(Y | X)</span>
+            <span class="math-expression" data-tex="P_t(X, Y) = P_t(X) P_t(Y \mid X)">Pₜ(X, Y) = Pₜ(X) Pₜ(Y | X)</span>
             <span class="equation-number numeric">(1)</span>
           </div>
-          <aside class="callout">Use the factorization to distinguish covariate shift from concept drift.</aside>
+          <p>This factorization splits temporal change into two distinct mechanisms. Under <strong>covariate shift</strong>, the input distribution <span data-tex="P_t(X)">Pₜ(X)</span> moves or stretches across feature space, while the true labeling rule <span data-tex="P(Y \mid X)">P(Y | X)</span> stays fixed. Under <strong>concept drift</strong>, the inputs may stay in the same region as before, yet the conditional rule <span data-tex="P_t(Y \mid X)">Pₜ(Y | X)</span> itself rotates or flips. Real streams often mix both, and lumping them together as generic "drift" hides why a model actually fails.</p>
+          <aside class="callout">Where inputs appear (<span data-tex="P_t(X)">Pₜ(X)</span>) and what they mean (<span data-tex="P_t(Y \mid X)">Pₜ(Y | X)</span>) are separate axes of change. Diagnosing shift starts with telling them apart.</aside>
         </div>
         <figure class="interactive-figure" id="anatomy">
           <div class="figure-header">
@@ -99,13 +101,21 @@
               </dl>
             </div>
           </div>
-          <figcaption>Compare the current sample and label boundary with their baselines at t = 0.</figcaption>
+          <figcaption>Scrub time <span data-tex="t">t</span> across modes. Under pure covariate shift, the point cloud drifts across the fixed boundary while the conditional label flip rate at fixed coordinates stays at 0%. Switch to concept drift to watch the boundary itself rotate.</figcaption>
         </figure>
       </section>
       <section id="part-2" class="wide essay-part" aria-labelledby="failure-title">
         <div>
           <h2 id="failure-title">Part 2: Why Static Deep Learning Breaks Silently</h2>
-          <p>Introduce the validation gap under temporal drift.</p>
+          <p>A typical neural network is trained once by empirical risk minimization on historical slices, producing a frozen predictor <span data-tex="\hat{f}">f̂</span>. As time moves forward, however, the quantity that matters is the time-varying risk:</p>
+          <div class="math-block">
+            <span class="math-expression" data-tex="\mathcal{R}_t(f) = \mathbb{E}_{(X,Y)\sim P_t}[\ell(f(X), Y)]">ℛₜ(f) = E<sub>(X,Y) ∼ Pₜ</sub>[ℓ(f(X), Y)]</span>
+            <span class="equation-number numeric">(2)</span>
+          </div>
+          <p>Minimizing average loss on past data gives no guarantee on <span data-tex="\mathcal{R}_t(\hat{f})">ℛₜ(f̂)</span> once <span data-tex="P_t">Pₜ</span> departs from the training window. In practice, that departure often takes one of three forms: <strong>gradual drift</strong>, where the boundary turns slowly over time; <strong>abrupt switches</strong>, where a regime changes overnight; and <strong>recurring regimes</strong>, where older dynamics return after a temporary shift.</p>
+          <p>What makes temporal drift difficult to catch is how easily standard evaluation hides it. Suppose we split a 12-slice stream randomly 50/50 instead of keeping chronological order. Under gradual drift, a small two-layer MLP reaches 23.9% error on the random split because training points are interleaved across the entire timeline; evaluated chronologically on future slices, the same model suffers 50.0% error.</p>
+          <p>Chronological splitting is necessary, though still not a complete safeguard. In the abrupt-switch preset below, the validation slice just before the switch reports only 3.3% error, giving no warning before future error jumps to 83.9%. Under a recurring regime, the opposite can happen: a single chronological validation slice falls inside a transient middle state (83.3% error) that looks much worse than the slices that follow (33.3%).</p>
+          <aside class="callout callout-warn">A strong validation score only validates the slice it came from. Shuffling time hides gradual decay, while pre-switch hold-outs cannot foresee abrupt regime flips.</aside>
         </div>
         <figure class="interactive-figure" id="temporal">
           <div class="figure-header">
@@ -154,13 +164,21 @@
               <p id="split-note" class="control-note"></p>
             </div>
           </div>
-          <figcaption>Inspect the fitted MLP and its held-out error over time.</figcaption>
+          <figcaption>Compare a frozen two-layer MLP across 12 time slices. Toggle between chronological and random 50/50 splits to see how random shuffling masks gradual drift, then switch to abrupt mode to inspect the gap between calm validation and post-switch collapse.</figcaption>
         </figure>
       </section>
       <section id="part-3" class="wide essay-part" aria-labelledby="mitigation-title">
         <div>
           <h2 id="mitigation-title">Part 3: Mathematical Modeling &amp; Mitigation</h2>
-          <p>Introduce importance weighting and forgetting.</p>
+          <p>Because covariate shift and concept drift alter different parts of <span data-tex="P_t(X, Y)">Pₜ(X, Y)</span>, no single fix handles both. Two classical weighting strategies show how modifying the training objective targets each failure mode:</p>
+          <div class="math-block">
+            <span class="math-expression" data-tex="\begin{gathered}\sum_i \frac{p_{\text{target}}(x_i)}{p_{\text{source}}(x_i)}\,\ell(f(x_i), y_i) \\ \text{and}\quad \sum_{s \le t} \lambda^{t-s}\,\ell(f(x_s), y_s)\end{gathered}">∑<sub>i</sub> [p<sub>target</sub>(x<sub>i</sub>) / p<sub>source</sub>(x<sub>i</sub>)] ℓ(f(x<sub>i</sub>), y<sub>i</sub>)<br>and ∑<sub>s ≤ t</sub> λ<sup>t−s</sup> ℓ(f(x<sub>s</sub>), y<sub>s</sub>)</span>
+            <span class="equation-number numeric">(3)</span>
+          </div>
+          <p><strong>Importance weighting</strong> reweights historical examples in feature space. When a model is misspecified (for instance, a linear classifier approximating a curved true boundary), ordinary ERM spreads its accuracy over the old input cloud and gets 18.0% error on the shifted target. Weighting each point by the density ratio <span data-tex="p_{\text{target}}(x)/p_{\text{source}}(x)">p<sub>target</sub>(x)/p<sub>source</sub>(x)</span> concentrates capacity on the new region and cuts target error to 5.3%.</p>
+          <p><strong>Time-weighted adaptation</strong> reweights observations along the time axis with a forgetting factor <span data-tex="\lambda \in (0, 1]">λ ∈ (0, 1]</span>, giving recent data an effective window of <span data-tex="N_{\text{eff}} = 1/(1-\lambda)">N<sub>eff</sub> = 1/(1−λ)</span>. When a concept flip leaves <span data-tex="P_t(X)">Pₜ(X)</span> unchanged, all density ratios equal one; both static and importance-weighted models remain stuck at 97.5% error, while time-weighted fitting (at <span data-tex="\lambda = 0.75">λ = 0.75</span>) adapts to the flipped rule and brings error down to 16.5%.</p>
+          <p>Both methods have sharp limits. Under severe covariate shift with little overlap between past and future inputs, density ratios concentrate on a handful of source points. In the severe-shift preset, the effective sample size collapses from 240 points to roughly 2, pushing importance-weighted error up to 71.3%, which is much worse than leaving the static model untouched (37.5%).</p>
+          <p>Time weighting carries its own bias-variance tradeoff. Keeping <span data-tex="\lambda">λ</span> close to 1 preserves stale bias after a shift, while setting <span data-tex="\lambda">λ</span> too small shrinks <span data-tex="N_{\text{eff}}">N<sub>eff</sub></span> and amplifies estimation variance on noisy slices. The lower panel of Figure 3 traces this tradeoff directly through a multi-seed Monte Carlo Brier decomposition.</p>
         </div>
         <figure class="interactive-figure" id="mitigation">
           <div class="figure-header">
@@ -208,14 +226,19 @@
               </dl>
             </div>
           </div>
-          <figcaption>Compare target errors and the Brier decomposition across forgetting factors.</figcaption>
+          <figcaption>Switch presets to see each method succeed and fail. Point size reflects importance weights, while opacity reflects recency weights. Drag <span data-tex="\lambda">λ</span> to trace squared bias and variance across forgetting rates.</figcaption>
         </figure>
+        <div>
+          <p>Handling distribution shift over time starts well before choosing a larger architecture. Separating input movement from rule changes, validating along the time axis, and matching the weighting strategy to the actual shift make temporal failures visible before deployment and give us principled ways to respond.</p>
+        </div>
       </section>
       <section id="references" aria-labelledby="references-title">
         <h2 id="references-title">References</h2>
         <ol>
-          <li>Add a reference on covariate shift and concept drift.</li>
-          <li>Add a reference on adaptation under non-stationarity.</li>
+          <li>Shimodaira, H. (2000). Improving predictive inference under covariate shift by weighting the log-likelihood function. <cite>Journal of Statistical Planning and Inference</cite>, 90(2), 227-244.</li>
+          <li>Quiñonero-Candela, J., Sugiyama, M., Schwaighofer, A., &amp; Lawrence, N. D. (2009). <cite>Dataset Shift in Machine Learning</cite>. MIT Press.</li>
+          <li>Gama, J., Žliobaitė, I., Bifet, A., Pechenizkiy, M., &amp; Bouchachia, A. (2014). A survey on concept drift adaptation. <cite>ACM Computing Surveys</cite>, 46(4), 1-37.</li>
+          <li>Koh, P. W., Sagawa, S., Marklund, H., Xie, S. M., Zhang, M., Balsubramani, A., et al. (2021). WILDS: A benchmark of in-the-wild distribution shifts. <cite>ICML</cite>.</li>
         </ol>
       </section>
     </article>
