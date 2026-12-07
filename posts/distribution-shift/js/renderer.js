@@ -27,7 +27,9 @@ function panels({ width, height }, double = false) {
   ];
 }
 
-function plot(ctx, box, bounds, palette, { xTicks, yTicks, heading, subtitle, subtitleWidth, xLabel, formatY = String }, draw) {
+function plot(ctx, box, bounds, palette, {
+  xTicks, yTicks, heading, headingY, subtitle, subtitleWidth, xLabel, formatY = String,
+}, draw) {
   const { left, top, right, bottom } = box;
   const { xMin, xMax, yMin, yMax } = bounds;
   const sx = (right - left) / (xMax - xMin);
@@ -70,7 +72,7 @@ function plot(ctx, box, bounds, palette, { xTicks, yTicks, heading, subtitle, su
   ctx.textAlign = "left";
   ctx.font = "600 12px Inter, system-ui, sans-serif";
   ctx.fillStyle = palette.ink;
-  ctx.fillText(heading, frame.left, top - (subtitle ? 23 : 7));
+  ctx.fillText(heading, frame.left, headingY ?? top - (subtitle ? 23 : 7));
   if (subtitle) {
     ctx.font = "11px Inter, system-ui, sans-serif";
     ctx.fillStyle = palette.gray;
@@ -427,11 +429,12 @@ export function drawTemporal(surface, data, palette, viewState) {
   const xTicks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
   const yTicks = [0, 0.25, 0.5, 0.75, 1];
   chart.right = surface.width - 71;
+  const headingY = chart.top - 7;
   const headerY = chart.top + 1;
-  if (chronological) chart.top += 20;
+  if (chronological) chart.top += 24;
   const chartBounds = { xMin: 0.5, xMax: 12.5, yMin: -0.04, yMax: 1.04 };
   const view = plot(ctx, chart, chartBounds, palette, {
-    xTicks, yTicks, heading: "Held-out error by slice", xLabel: "Slice", formatY: percentTick,
+    xTicks, yTicks, heading: "Held-out error by slice", headingY, xLabel: "Slice", formatY: percentTick,
   }, view => {
     if (chronological) {
       const split = view.x(6.5);
